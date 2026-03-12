@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thư Gửi Tương Lai</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Space+Mono:wght@400;700&display=swap"
+          rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --void: #03020a;
+            --deep: #07051a;
+            --nebula1: #1a0a2e;
+            --nebula2: #0d1f3c;
+            --star: #e8dfc8;
+            --gold: #c9a84c;
+            --glow: #6e3cff;
+            --ice: #a0d4f5;
+            --mist: rgba(255, 255, 255, 0.06);
+            --border: rgba(201, 168, 76, 0.25);
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--void);
+            font-family: 'Space Mono', monospace;
+            color: var(--star);
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* Custom cursor */
+        .cursor {
+            width: 8px;
+            height: 8px;
+            background: var(--gold);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s ease, width 0.2s, height 0.2s, background 0.2s;
+            mix-blend-mode: screen;
+        }
+
+        .cursor-ring {
+            width: 30px;
+            height: 30px;
+            border: 1px solid rgba(201, 168, 76, 0.5);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: all 0.15s ease;
+        }
+
+        /* Stars canvas */
+        #stars-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        /* Nebula bg */
+        .nebula-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(ellipse 80% 60% at 20% 30%, rgba(110, 60, 255, 0.12) 0%, transparent 60%),
+            radial-gradient(ellipse 60% 80% at 80% 70%, rgba(13, 31, 60, 0.8) 0%, transparent 60%),
+            radial-gradient(ellipse 100% 100% at 50% 50%, rgba(26, 10, 46, 0.6) 0%, var(--void) 70%);
+        }
+
+        /* Main container */
+        .universe {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 56px;
+            animation: fadeUp 1.2s ease both;
+        }
+
+        .header-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: var(--gold);
+            opacity: 0.7;
+            margin-bottom: 16px;
+        }
+
+        .header h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(42px, 7vw, 80px);
+            font-weight: 300;
+            letter-spacing: -0.01em;
+            line-height: 1;
+            color: var(--star);
+            text-shadow: 0 0 60px rgba(201, 168, 76, 0.3);
+        }
+
+        .header h1 em {
+            font-style: italic;
+            color: var(--gold);
+        }
+
+        .header-sub {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 16px;
+            color: rgba(232, 223, 200, 0.45);
+            margin-top: 14px;
+            letter-spacing: 0.05em;
+        }
+
+        /* Orbit decoration */
+        .orbit {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 32px;
+        }
+
+        .orbit-ring {
+            position: absolute;
+            inset: 0;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            animation: spin 20s linear infinite;
+        }
+
+        .orbit-ring:nth-child(2) {
+            inset: 15px;
+            border-style: dashed;
+            animation-duration: 12s;
+            animation-direction: reverse;
+        }
+
+        .orbit-dot {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: var(--gold);
+            border-radius: 50%;
+            top: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 10px var(--gold);
+        }
+
+        .orbit-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        /* Form card */
+        .capsule-card {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(7, 5, 26, 0.7);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            padding: 48px;
+            position: relative;
+            animation: fadeUp 1.2s ease 0.2s both;
+        }
+
+        /* Corner decorations */
+        .capsule-card::before, .capsule-card::after,
+        .corner-tl, .corner-br {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: var(--gold);
+            border-style: solid;
+            opacity: 0.5;
+        }
+
+        .capsule-card::before {
+            top: -1px;
+            left: -1px;
+            border-width: 2px 0 0 2px;
+        }
+
+        .capsule-card::after {
+            bottom: -1px;
+            right: -1px;
+            border-width: 0 2px 2px 0;
+        }
+
+        .corner-tl {
+            top: -1px;
+            right: -1px;
+            border-width: 2px 2px 0 0;
+        }
+
+        .corner-br {
+            bottom: -1px;
+            left: -1px;
+            border-width: 0 0 2px 2px;
+        }
+
+        /* Field groups */
+        .field {
+            margin-bottom: 32px;
+            animation: fadeUp 1s ease both;
+        }
+
+        .field:nth-child(1) {
+            animation-delay: 0.3s;
+        }
+
+        .field:nth-child(2) {
+            animation-delay: 0.45s;
+        }
+
+        .field:nth-child(3) {
+            animation-delay: 0.6s;
+        }
+
+        .field:nth-child(4) {
+            animation-delay: 0.75s;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 9px;
+            letter-spacing: 0.35em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 12px;
+            opacity: 0.8;
+        }
+
+        input[type="email"], textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(201, 168, 76, 0.15);
+            color: var(--star);
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            padding: 14px 18px;
+            outline: none;
+            transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+            resize: none;
+        }
+
+        input[type="email"]:focus, textarea:focus {
+            border-color: rgba(201, 168, 76, 0.5);
+            background: rgba(201, 168, 76, 0.04);
+            box-shadow: 0 0 20px rgba(110, 60, 255, 0.1), inset 0 0 20px rgba(201, 168, 76, 0.03);
+        }
+
+        input[type="email"]::placeholder, textarea::placeholder {
+            color: rgba(232, 223, 200, 0.2);
+            font-style: italic;
+        }
+
+        textarea {
+            height: 180px;
+            line-height: 1.7;
+        }
+
+        /* Time selector */
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .time-option {
+            display: none;
+        }
+
+        .time-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 8px;
+            border: 1px solid rgba(201, 168, 76, 0.15);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .time-label::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 100%, rgba(110, 60, 255, 0.15), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .time-label:hover {
+            border-color: rgba(201, 168, 76, 0.4);
+        }
+
+        .time-label:hover::before {
+            opacity: 1;
+        }
+
+        .time-option:checked + .time-label {
+            border-color: var(--gold);
+            background: rgba(201, 168, 76, 0.07);
+            box-shadow: 0 0 25px rgba(201, 168, 76, 0.1);
+        }
+
+        .time-option:checked + .time-label::before {
+            opacity: 1;
+        }
+
+        .time-emoji {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .time-num {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 24px;
+            font-weight: 300;
+            color: var(--gold);
+            line-height: 1;
+        }
+
+        .time-unit {
+            font-size: 8px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: rgba(232, 223, 200, 0.4);
+            margin-top: 4px;
+        }
+
+        .time-date {
+            font-size: 8px;
+            color: rgba(201, 168, 76, 0.5);
+            margin-top: 6px;
+            letter-spacing: 0.05em;
+        }
+
+        /* Divider */
+        .divider {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--border), transparent);
+            margin: 32px 0;
+        }
+
+        /* Submit button */
+        .launch-btn {
+            width: 100%;
+            padding: 18px;
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            animation: fadeUp 1s ease 0.9s both;
+        }
+
+        .launch-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(201, 168, 76, 0.1), rgba(110, 60, 255, 0.1));
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .launch-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--gold), transparent);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .launch-btn:hover {
+            background: rgba(201, 168, 76, 0.06);
+            box-shadow: 0 0 40px rgba(201, 168, 76, 0.12);
+        }
+
+        .launch-btn:hover::before {
+            opacity: 1;
+        }
+
+        .launch-btn:hover::after {
+            transform: scaleX(1);
+        }
+
+        .launch-btn .btn-inner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Success overlay */
+        .success-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--void);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .success-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .success-icon {
+            font-size: 64px;
+            margin-bottom: 32px;
+            animation: pulse 2s ease infinite;
+        }
+
+        .success-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 48px;
+            font-weight: 300;
+            color: var(--star);
+            margin-bottom: 16px;
+        }
+
+        .success-title em {
+            font-style: italic;
+            color: var(--gold);
+        }
+
+        .success-msg {
+            font-size: 12px;
+            letter-spacing: 0.1em;
+            color: rgba(232, 223, 200, 0.4);
+            max-width: 380px;
+            line-height: 1.8;
+        }
+
+        .success-coords {
+            margin-top: 32px;
+            font-size: 10px;
+            letter-spacing: 0.2em;
+            color: rgba(201, 168, 76, 0.4);
+        }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.05);
+                opacity: 0.8;
+            }
+        }
+
+        @keyframes twinkle {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* Shooting star */
+        .shooting-star {
+            position: fixed;
+            width: 2px;
+            height: 2px;
+            background: var(--star);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 540px) {
+            .capsule-card {
+                padding: 28px 20px;
+            }
+
+            .time-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .header h1 {
+                font-size: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<div class="nebula-bg"></div>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<div class="universe">
+    <header class="header">
+        <div class="orbit">
+            <div class="orbit-ring">
+                <div class="orbit-dot"></div>
+            </div>
+            <div class="orbit-ring"></div>
+            <div class="orbit-center">✦</div>
+        </div>
+        <p class="header-label">Hộp thời gian · Time Capsule</p>
+        <h1>Thư Gửi <em>Tương Lai</em></h1>
+        <p class="header-sub">Một lá thư cho chính bạn — từ hôm nay, đến một ngày xa hơn</p>
+    </header>
+
+    <form id="futureForm" method="POST" action="/submit">
+      <div class="capsule-card" id="capsuleCard">
+        <div class="corner-tl"></div>
+        <div class="corner-br"></div>
+
+        <div class="field">
+            <label class="field-label" for="email">✦ Địa chỉ nhận thư</label>
+            <input type="email" id="email" name="email" placeholder="email@cuaban.com" autocomplete="off">
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="message">✦ Nội dung lá thư</label>
+            <textarea id="message" name="message" placeholder="Gửi bản thân tôi trong tương lai...
+
+Hôm nay tôi đang nghĩ đến...
+Tôi hy vọng rằng...
+Đừng quên..."></textarea>
+        </div>
+
+        <div class="field">
+            <label class="field-label">✦ Khi nào thư sẽ đến?</label>
+            <div class="time-grid" id="timeGrid">
+                <div>
+                    <input type="radio" name="time" id="t6" value="6" class="time-option">
+                    <label for="t6" class="time-label">
+                        <span class="time-emoji">🌱</span>
+                        <span class="time-num">6</span>
+                        <span class="time-unit">tháng</span>
+                        <span class="time-date" id="d6"></span>
+                    </label>
+                </div>
+                <div>
+                    <input type="radio" name="time" id="t12" value="12" class="time-option">
+                    <label for="t12" class="time-label">
+                        <span class="time-emoji">🌿</span>
+                        <span class="time-num">1</span>
+                        <span class="time-unit">năm</span>
+                        <span class="time-date" id="d12"></span>
+                    </label>
+                </div>
+                <div>
+                    <input type="radio" name="time" id="t24" value="24" class="time-option">
+                    <label for="t24" class="time-label">
+                        <span class="time-emoji">🌳</span>
+                        <span class="time-num">2</span>
+                        <span class="time-unit">năm</span>
+                        <span class="time-date" id="d24"></span>
+                    </label>
+                </div>
+                <div>
+                    <input type="radio" name="time" id="t36" value="36" class="time-option">
+                    <label for="t36" class="time-label">
+                        <span class="time-emoji">🌌</span>
+                        <span class="time-num">3</span>
+                        <span class="time-unit">năm</span>
+                        <span class="time-date" id="d36"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <button class="launch-btn" id="launchBtn">
+      <span class="btn-inner">
+        <span>⟡</span>
+        <span>Phóng thư vào vũ trụ</span>
+        <span>⟡</span>
+      </span>
+        </button>
+    </div>
+    </form>
+</div>
+
+<!-- Success -->
+<div class="success-overlay" id="successOverlay">
+    <div class="success-icon">🛸</div>
+    <h2 class="success-title">Thư đã <em>Bay Đi</em></h2>
+    <p class="success-msg">Lá thư của bạn đang lướt qua dòng thời gian.<br>Một ngày nào đó, nó sẽ tìm lại bạn — đúng lúc
+        bạn cần nhất.</p>
+    <div class="success-coords" id="successCoords"></div>
+</div>
+
+<script>
+    // ── Stars canvas ──
+    const canvas = document.getElementById('stars-canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, stars = [];
+
+    function initStars() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+        stars = Array.from({length: 200}, () => ({
+            x: Math.random() * W, y: Math.random() * H,
+            r: Math.random() * 1.2 + 0.2,
+            a: Math.random(),
+            speed: Math.random() * 0.008 + 0.002,
+            phase: Math.random() * Math.PI * 2
+        }));
+    }
+
+    function drawStars(t) {
+        ctx.clearRect(0, 0, W, H);
+        stars.forEach(s => {
+            const alpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(232,223,200,${alpha})`;
+            ctx.fill();
+        });
+    }
+
+    function loop(t) {
+        drawStars(t / 100);
+        requestAnimationFrame(loop);
+    }
+
+    initStars();
+    requestAnimationFrame(loop);
+    window.addEventListener('resize', initStars);
+
+    // ── Cursor ──
+    const cur = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => {
+        mx = e.clientX;
+        my = e.clientY;
+    });
+
+    function animCursor() {
+        cur.style.left = mx + 'px';
+        cur.style.top = my + 'px';
+        rx += (mx - rx) * 0.12;
+        ry += (my - ry) * 0.12;
+        ring.style.left = rx + 'px';
+        ring.style.top = ry + 'px';
+        requestAnimationFrame(animCursor);
+    }
+
+    animCursor();
+
+    // ── Dates ──
+    function formatDate(d) {
+        return d.toLocaleDateString('vi-VN', {month: 'short', year: 'numeric'});
+    }
+
+    const now = new Date();
+    [['d6', 6], ['d12', 12], ['d24', 24], ['d36', 36]].forEach(([id, m]) => {
+        const d = new Date(now);
+        d.setMonth(d.getMonth() + m);
+        document.getElementById(id).textContent = formatDate(d);
+    });
+
+    // ── Shooting stars ──
+    function shootingStar() {
+        const el = document.createElement('div');
+        el.className = 'shooting-star';
+        const x = Math.random() * window.innerWidth;
+        const y = Math.random() * window.innerHeight * 0.5;
+        el.style.cssText = `left:${x}px;top:${y}px;opacity:1;
+    box-shadow: 0 0 4px 1px rgba(232,223,200,0.6),
+    -${60 + Math.random() * 80}px 0 ${20 + Math.random() * 20}px rgba(232,223,200,0.15);`;
+        document.body.appendChild(el);
+        let op = 1;
+        const iv = setInterval(() => {
+            op -= 0.04;
+            el.style.opacity = op;
+            const cur = parseFloat(el.style.left);
+            el.style.left = (cur + 2) + 'px';
+            el.style.top = (parseFloat(el.style.top) + 1) + 'px';
+            if (op <= 0) {
+                clearInterval(iv);
+                el.remove();
+            }
+        }, 30);
+    }
+
+    setInterval(shootingStar, 3200);
+
+    // ── Launch ──
+    function shake(el) {
+        el.style.animation = 'none';
+        el.style.border = '1px solid rgba(255,100,100,0.5)';
+        el.style.boxShadow = '0 0 15px rgba(255,80,80,0.15)';
+        setTimeout(() => {
+            el.style.border = '';
+            el.style.boxShadow = '';
+        }, 800);
+    }
+
+    document.getElementById("futureForm").addEventListener("submit", async function(e){
+        e.preventDefault()
+        
+        const email = document.getElementById('email').value.trim();
+        const msg = document.getElementById('message').value.trim();
+        const time = document.querySelector('input[name="time"]:checked');
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            shake(document.getElementById('email'));
+            return;
+        }
+        if (!msg) {
+            shake(document.getElementById('message'));
+            return;
+        }
+        if (!time) {
+            shake(document.getElementById('timeGrid'));
+            return;
+        }
+
+        const form = this
+        const formData = new FormData(form)
+        try{
+            const res = await fetch("/submit",{
+                method:"POST",
+                body:formData
+            })
+
+            const data = await res.json()
+
+            if(data.status === "success"){
+
+                const months = parseInt(time.value);
+                const arrive = new Date();
+                arrive.setMonth(arrive.getMonth() + months);
+
+                document.getElementById('successCoords').textContent =
+                    `📡 ${email} · 📅 ${arrive.toLocaleDateString('vi-VN', {day: 'numeric', month: 'long', year: 'numeric'})}`;
+
+                // Launch stars explosion
+                for (let i = 0; i < 12; i++) setTimeout(shootingStar, i * 120);
+
+                const overlay = document.getElementById('successOverlay');
+                overlay.classList.add('show');
+
+                overlay.addEventListener('click', () => {
+                    overlay.classList.remove('show');
+                    form.reset();
+                }, {once: true});
+
+            }else{
+
+                alert("Lỗi: " + data.message)
+
+            }
+
+        } catch(err){
+            alert("Không thể kết nối server")
+        }
+
+    })
+</script>
+</body>
+</html>
