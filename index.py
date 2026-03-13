@@ -86,7 +86,7 @@ def submit():
 def send_email(to_email, content):
 
     msg = MIMEText(content, "plain", "utf-8")
-    msg["Subject"] = "Thư từ quá khứ của bạn"
+    msg["Subject"] = "Lá thư xuyên thời gian..."
     msg["From"] = SMTP_USER
     msg["To"] = to_email
 
@@ -342,5 +342,6 @@ def run_scheduler():
 if __name__ == "__main__":
 
     Thread(target=run_scheduler).start()
+
 
     app.run(port=5000)
